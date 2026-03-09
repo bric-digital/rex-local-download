@@ -50,38 +50,48 @@ class LocalDownloadModule extends REXServiceWorkerModule {
 
     this.refreshConfiguration()
 
-    // Register message handler
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message.messageType === 'getLocalDownloadStatus') {
-        this.getStatus()
-          .then((status) => sendResponse(status))
-          .catch((error) => {
-            console.error('[rex-local-download] Error getting status:', error)
-            sendResponse({ totalPoints: 0 })
-          })
-        return true
-      }
-
-      if (message.messageType === 'getLocalDownloadPoints') {
-        this.getAllPointsWithMetadata()
-          .then((points) => sendResponse(points))
-          .catch((error) => {
-            console.error('[rex-local-download] Error getting points:', error)
-            sendResponse([])
-          })
-        return true
-      }
-
-      if (message.messageType === 'clearLocalDownloadData') {
-        this.clearAllData()
-          .then(() => sendResponse({ success: true }))
-          .catch((error) => {
-            console.error('[rex-local-download] Error clearing data:', error)
-            sendResponse({ success: false })
-          })
-        return true
+    // React to configuration updates (e.g. after identifier is set and remote config is fetched)
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return
+      if (changes.REXConfiguration) {
+        this.refreshConfiguration()
       }
     })
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  handleMessage(message: any, _sender: any, sendResponse: (response: any) => void): boolean {
+    if (message.messageType === 'getLocalDownloadStatus') {
+      this.getStatus()
+        .then((status) => sendResponse(status))
+        .catch((error) => {
+          console.error('[rex-local-download] Error getting status:', error)
+          sendResponse({ totalPoints: 0 })
+        })
+      return true
+    }
+
+    if (message.messageType === 'getLocalDownloadPoints') {
+      this.getAllPointsWithMetadata()
+        .then((points) => sendResponse(points))
+        .catch((error) => {
+          console.error('[rex-local-download] Error getting points:', error)
+          sendResponse([])
+        })
+      return true
+    }
+
+    if (message.messageType === 'clearLocalDownloadData') {
+      this.clearAllData()
+        .then(() => sendResponse({ success: true }))
+        .catch((error) => {
+          console.error('[rex-local-download] Error clearing data:', error)
+          sendResponse({ success: false })
+        })
+      return true
+    }
+
+    return false
   }
 
   refreshConfiguration() {

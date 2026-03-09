@@ -7,6 +7,38 @@ class LocalDownloadExtensionModule extends REXExtensionModule {
     console.log('[rex-local-download] Setting up extension module')
   }
 
+  fetchHtmlInterface(identifier: string): string | null {
+    if (identifier !== 'local-download') {
+      return null
+    }
+
+    return '<div class="col-12" id="local-download-container">' +
+      '<div class="d-flex align-items-center mb-3">' +
+        '<button class="btn btn-outline-secondary btn-sm me-3" id="back-to-main">' +
+          '<i class="bi bi-arrow-left me-1"></i>Back to Main' +
+        '</button>' +
+        '<h4 class="mb-0">Local Download</h4>' +
+      '</div>' +
+      '<div class="card mb-3">' +
+        '<div class="card-body">' +
+          '<h5 class="card-title"><i class="bi bi-database me-2"></i>Data Status</h5>' +
+          '<p class="mb-1">' +
+            'Total data points collected: ' +
+            '<span class="fw-bold" id="total-points-count">Loading...</span>' +
+          '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="d-flex gap-2">' +
+        '<button class="btn btn-primary" id="download-all-btn">' +
+          '<i class="bi bi-download me-1"></i>Download All Data' +
+        '</button>' +
+        '<button class="btn btn-danger" id="clear-all-btn">' +
+          '<i class="bi bi-trash me-1"></i>Clear All Data' +
+        '</button>' +
+      '</div>' +
+    '</div>'
+  }
+
   activateInterface(uiDefinition: REXUIDefinition): boolean {
     if (uiDefinition.identifier !== 'local-download') {
       return false

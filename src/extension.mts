@@ -1,4 +1,5 @@
-import { REXExtensionModule, type REXUIDefinition } from '@bric/rex-core/extension'
+import { REXExtensionModule } from '@bric/rex-core/extension'
+import { type REXUIDefinition } from '@bric/rex-core/common'
 
 console.log('[rex-local-download] Extension module loaded')
 

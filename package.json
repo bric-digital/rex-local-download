@@ -45,6 +45,6 @@
     },
     "dependencies": {
         "@bric/rex-core": "github:bric-digital/rex-core",
-        "@bric/rex-data-collection": "github:bric-digital/rex-data-collection#add-data-collection-base"
+        "@bric/rex-data-collection": "github:bric-digital/rex-data-collection#main"
     }
 }

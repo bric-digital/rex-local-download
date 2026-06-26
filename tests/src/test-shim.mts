@@ -34,6 +34,12 @@ class EventCaptureModule extends REXServiceWorkerModule {
 
 registerREXModule(new EventCaptureModule())
 
+// Route chrome.runtime.sendMessage to rex-core's handler so the base module's
+// getIdentifier call resolves against mocked storage.
+g.chrome.runtime.sendMessage = (message: Record<string, unknown>): Promise<unknown> => {
+  return new Promise((resolve) => { rexCorePlugin.handleMessage(message, {}, resolve) })
+}
+
 // Expose the plugin instance so tests can call methods directly if needed.
 g.__localDownloadPlugin = localDownloadPlugin
 

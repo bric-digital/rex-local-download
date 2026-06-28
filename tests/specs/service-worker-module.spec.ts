@@ -21,29 +21,18 @@ async function waitForModuleSetup(page: import('@playwright/test').Page) {
 async function seedConfigEnabled(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     ;(window as any).chrome.storage.local._data.rexIdentifier = 'test-participant-001'
-    ;(window as any).chrome.storage.local._data.REXConfiguration = {
-      local_download: { enabled: true }
-    }
+    ;(window as any).chrome.storage.local._data.REXConfiguration = { local_download: { enabled: true } }
   })
+  await page.evaluate(() => (window as any).__localDownloadPlugin.refreshConfiguration())
 }
 
 /** Inject config with local_download disabled. */
 async function seedConfigDisabled(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     ;(window as any).chrome.storage.local._data.rexIdentifier = 'test-participant-001'
-    ;(window as any).chrome.storage.local._data.REXConfiguration = {
-      local_download: { enabled: false }
-    }
+    ;(window as any).chrome.storage.local._data.REXConfiguration = { local_download: { enabled: false } }
   })
-}
-
-/** Trigger the storage change listener so the module reacts to new config. */
-async function triggerStorageChange(page: import('@playwright/test').Page) {
-  await page.evaluate(async () => {
-    await window.chrome.storage.local.set(
-      (window as any).chrome.storage.local._data
-    )
-  })
+  await page.evaluate(() => (window as any).__localDownloadPlugin.refreshConfiguration())
 }
 
 /** Wait for the module to pick up the enabled flag. */
@@ -115,7 +104,6 @@ test.describe('LocalDownloadModule — Enabled Flag', () => {
 
   test('becomes enabled when config has enabled: true', async ({ page }) => {
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
 
     const enabled = await page.evaluate(() => (window as any).__localDownloadPlugin.enabled)
@@ -124,7 +112,6 @@ test.describe('LocalDownloadModule — Enabled Flag', () => {
 
   test('stays disabled when config has enabled: false', async ({ page }) => {
     await seedConfigDisabled(page)
-    await triggerStorageChange(page)
 
     // Give the module time to process, then check still disabled
     await page.waitForTimeout(500)
@@ -136,12 +123,10 @@ test.describe('LocalDownloadModule — Enabled Flag', () => {
   test('can be toggled from enabled to disabled', async ({ page }) => {
     // Enable first
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
 
     // Now disable
     await seedConfigDisabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, false)
 
     const enabled = await page.evaluate(() => (window as any).__localDownloadPlugin.enabled)
@@ -154,7 +139,6 @@ test.describe('LocalDownloadModule — logEvent & Data Storage', () => {
     await page.goto('/test-page.html')
     await waitForModuleSetup(page)
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
   })
 
@@ -174,7 +158,6 @@ test.describe('LocalDownloadModule — logEvent & Data Storage', () => {
   test('logEvent does NOT store data points when disabled', async ({ page }) => {
     // Disable the module
     await seedConfigDisabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, false)
 
     await dispatchLogEvent(page, 'test-generator', { foo: 'bar' })
@@ -224,7 +207,6 @@ test.describe('LocalDownloadModule — getLocalDownloadPoints (Metadata)', () =>
     await page.goto('/test-page.html')
     await waitForModuleSetup(page)
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
   })
 
@@ -250,6 +232,7 @@ test.describe('LocalDownloadModule — getLocalDownloadPoints (Metadata)', () =>
     expect(typeof metadata['timezone']).toBe('string')
     expect(metadata['group']).toBe('test-participant-001')
     expect(metadata['encrypted_transmission']).toBe(false)
+    expect(metadata['configuration-hash']).toBeTruthy()
   })
 
   test('metadata timestamp is date / 1000 (Unix seconds)', async ({ page }) => {
@@ -273,7 +256,6 @@ test.describe('LocalDownloadModule — clearLocalDownloadData', () => {
     await page.goto('/test-page.html')
     await waitForModuleSetup(page)
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
   })
 
@@ -323,7 +305,6 @@ test.describe('LocalDownloadModule — EventCapture (coexistence)', () => {
     await page.goto('/test-page.html')
     await waitForModuleSetup(page)
     await seedConfigEnabled(page)
-    await triggerStorageChange(page)
     await waitForEnabled(page, true)
   })
 

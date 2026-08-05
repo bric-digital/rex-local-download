@@ -72,6 +72,26 @@ class LocalDownloadModule extends REXDataCollectionModule {
       return true
     }
 
+    if (message.messageType === 'getLocalDownloadRecords') {
+      this.getAllRecords()
+        .then((records) => sendResponse(records))
+        .catch((error) => {
+          console.error('[rex-local-download] Error getting records:', error)
+          sendResponse([])
+        })
+      return true
+    }
+
+    if (message.messageType === 'deleteLocalDownloadPoints') {
+      this.deleteRecords(Array.isArray(message.dataPointIds) ? message.dataPointIds : [])
+        .then((deleted) => sendResponse({ success: true, deleted }))
+        .catch((error) => {
+          console.error('[rex-local-download] Error deleting points:', error)
+          sendResponse({ success: false, deleted: 0 })
+        })
+      return true
+    }
+
     if (message.messageType === 'clearLocalDownloadData') {
       this.clearRecords()
         .then(() => sendResponse({ success: true }))

@@ -320,3 +320,68 @@ test.describe('LocalDownloadModule — EventCapture (coexistence)', () => {
     expect(captured[0].name).toBe('coexistence-test')
   })
 })
+
+test.describe('LocalDownloadModule — getLocalDownloadRecords & deleteLocalDownloadPoints', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/test-page.html')
+    await waitForModuleSetup(page)
+    await seedConfigEnabled(page)
+    await waitForEnabled(page, true)
+  })
+
+  test('getLocalDownloadRecords returns raw records with their IDs', async ({ page }) => {
+    await dispatchLogEvent(page, 'records-test', { foo: 'bar' })
+    await waitForPointCount(page, 1)
+
+    const records = await page.evaluate(
+      () => (window as any).__sendMessage({ messageType: 'getLocalDownloadRecords' })
+    ) as any[]
+
+    expect(records.length).toBe(1)
+    expect(typeof records[0].dataPointId).toBe('number')
+    expect(records[0].generatorId).toBe('records-test')
+    expect(records[0].dataPoint.foo).toBe('bar')
+    expect(typeof records[0].date).toBe('number')
+  })
+
+  test('deleteLocalDownloadPoints removes only the named records', async ({ page }) => {
+    await dispatchLogEvent(page, 'delete-me', { a: 1 })
+    await waitForPointCount(page, 1)
+    await dispatchLogEvent(page, 'keep-me', { b: 2 })
+    await waitForPointCount(page, 2)
+
+    const before = await page.evaluate(
+      () => (window as any).__sendMessage({ messageType: 'getLocalDownloadRecords' })
+    ) as any[]
+    const doomedIds = before.filter((r) => r.generatorId === 'delete-me').map((r) => r.dataPointId)
+
+    const result = await page.evaluate(
+      (ids) => (window as any).__sendMessage({ messageType: 'deleteLocalDownloadPoints', dataPointIds: ids }),
+      doomedIds
+    )
+    expect((result as any).success).toBe(true)
+    expect((result as any).deleted).toBe(1)
+
+    const after = await page.evaluate(
+      () => (window as any).__sendMessage({ messageType: 'getLocalDownloadRecords' })
+    ) as any[]
+    expect(after.length).toBe(1)
+    expect(after[0].generatorId).toBe('keep-me')
+  })
+
+  test('deleteLocalDownloadPoints without an ID list deletes nothing', async ({ page }) => {
+    await dispatchLogEvent(page, 'survivor', { a: 1 })
+    await waitForPointCount(page, 1)
+
+    const result = await page.evaluate(
+      () => (window as any).__sendMessage({ messageType: 'deleteLocalDownloadPoints' })
+    )
+    expect((result as any).success).toBe(true)
+    expect((result as any).deleted).toBe(0)
+
+    const status = await page.evaluate(
+      () => (window as any).__sendMessage({ messageType: 'getLocalDownloadStatus' })
+    )
+    expect((status as any).totalPoints).toBe(1)
+  })
+})
